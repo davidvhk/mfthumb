@@ -2,8 +2,10 @@ name: Release
 
 on:
   push:
-    tags:
-      - "v*"
+    branches:
+      - main
+    paths:
+      - VERSION
   workflow_dispatch:
 
 permissions:
@@ -52,9 +54,10 @@ jobs:
           done
 
       - name: Install nfpm
-        uses: goreleaser/nfpm-action@v1
-        with:
-          version: latest
+        run: |
+          NFPM_VERSION="$(curl -sSf https://api.github.com/repos/goreleaser/nfpm/releases/latest | jq -r '.tag_name | ltrimstr("v")')"
+          curl -sSfL "https://github.com/goreleaser/nfpm/releases/download/v${NFPM_VERSION}/nfpm_${NFPM_VERSION}_Linux_x86_64.tar.gz" | sudo tar -xz -C /usr/local/bin nfpm
+          nfpm --version
 
       - name: Package deb and rpm
         env:
