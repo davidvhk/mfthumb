@@ -1,0 +1,85 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: Read VERSION
+        id: version
+        run: |
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          if [ -z "$VERSION" ]; then
+            echo "VERSION file is empty" >&2
+            exit 1
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run tests
+        run: go test -v ./...
+
+      - name: Build static binaries
+        run: |
+          mkdir -p dist
+          for GOARCH in amd64 arm64; do
+            CGO_ENABLED=0 GOOS=linux GOARCH="${GOARCH}" \
+              go build -trimpath -ldflags="-s -w" \
+              -o "dist/mfthumb-${GOARCH}" .
+            tar -czf "dist/mfthumb_${{ steps.version.outputs.version }}_linux_${GOARCH}.tar.gz" \
+              -C dist "mfthumb-${GOARCH}" \
+              -C .. mfthumb.thumbnailer README.md
+          done
+
+      - name: Install nfpm
+        uses: goreleaser/nfpm-action@v1
+        with:
+          version: latest
+
+      - name: Package deb and rpm
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          for GOARCH in amd64 arm64; do
+            cp "dist/mfthumb-${GOARCH}" dist/mfthumb
+            GOARCH="${GOARCH}" nfpm package --packager deb --config nfpm.yaml --target dist/
+            GOARCH="${GOARCH}" nfpm package --packager rpm --config nfpm.yaml --target dist/
+          done
+          rm -f dist/mfthumb
+
+      - name: Generate checksums
+        run: |
+          cd dist
+          sha256sum *.deb *.rpm *.tar.gz > SHA256SUMS
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: mfthumb ${{ steps.version.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            dist/*.deb
+            dist/*.rpm
+            dist/*.tar.gz
+            dist/SHA256SUMS

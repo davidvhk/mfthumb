@@ -1,0 +1,23 @@
+name: "mfthumb"
+arch: "${GOARCH}"
+platform: "linux"
+version: "${VERSION}"
+section: "utils"
+priority: "optional"
+maintainer: "mfthumb maintainers"
+description: |
+  Static Linux .3mf thumbnail extractor and desktop thumbnailer.
+  Compatible with Ubuntu, Debian, Rocky Linux 9, and other Linux distros.
+homepage: "https://github.com/OWNER/mfthumb"
+license: "AGPL-3.0-only"
+
+contents:
+  - src: "./dist/mfthumb"
+    dst: "/usr/bin/mfthumb"
+    file_info:
+      mode: 0755
+
+  - src: "./mfthumb.thumbnailer"
+    dst: "/usr/share/thumbnailers/mfthumb.thumbnailer"
+    file_info:
+      mode: 0644

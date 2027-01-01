@@ -1,0 +1,6 @@
+# Build artifacts
+/dist/
+/mfthumb
+*.deb
+*.rpm
+*.tar.gz

@@ -1,0 +1,4 @@
+[Thumbnailer Entry]
+TryExec=mfthumb
+Exec=mfthumb -s %s %i %o
+MimeType=model/3mf;application/vnd.ms-package.3dmanufacturing-3dmodel+xml;
